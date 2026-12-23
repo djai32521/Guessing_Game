@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>스피드 설명 게임 — Google AI Studio(Gemini)가 맞히는 단어 설명 파티 게임</title>
+<meta name="description" content="화면의 단어를 금지어 없이 설명하면 AI 추리봇이 문장마다 추리해 정답을 맞히는 파티 게임. 60초 타임어택, 2팀 대결, 음성 입력(선택), AI가 설명하고 내가 맞히는 역모드까지. Gemini가 카드와 쇼 총평을 만듭니다. 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="스피드 설명 게임, 설명 게임, 단어 맞히기, 스피드 퀴즈, 파티 게임, 금지어 게임, AI 게임, Google AI Studio, Gemini API, guessing game, taboo">
+<link rel="canonical" href="https://djai32521.github.io/Guessing_Game/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="스피드 설명 게임 — 설명하면 AI가 맞힌다!">
+<meta property="og:description" content="단어를 설명하면 AI 추리봇 '알쏭'이 맞히는 60초 파티 게임. 2팀 대결·음성 입력·역모드, Gemini가 카드와 총평을 만들어 줍니다.">
+<meta property="og:url" content="https://djai32521.github.io/Guessing_Game/">
+<meta property="og:image" content="https://djai32521.github.io/Guessing_Game/og.png">
+<meta name="theme-color" content="#2a1b5e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"스피드 설명 게임 (Guessing Game)","url":"https://djai32521.github.io/Guessing_Game/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"Party game, Word guessing","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"단어를 설명하면 AI가 맞히는 브라우저 파티 게임. Google AI Studio의 Gemini API(구조화 출력)로 추리·카드 생성·쇼 총평을 합니다."}
+</script>
+</head>
+<body>
+<div class="lights" aria-hidden="true"></div>
+<header class="top">
+  <div class="brand"><span class="logo">🎤</span><div><b data-i18n="appName">스피드 설명 게임</b><small data-i18n="tagline"></small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+  <div class="hud">
+    <div class="pill team" id="hTeam">🔴</div>
+    <div class="pill" id="hRound"></div>
+    <div class="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="bg"/><circle cx="22" cy="22" r="19" class="fg" id="tRing"/></svg><b id="hTime">60</b></div>
+    <div class="scores" id="hScores"></div>
+  </div>
+
+  <section class="host">
+    <div class="bot" id="bot">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="60" y1="8" x2="60" y2="22" class="ant"/><circle cx="60" cy="8" r="6" class="bulb" id="bulb"/>
+        <rect x="16" y="22" width="88" height="76" rx="26" class="head"/>
+        <rect x="26" y="36" width="68" height="44" rx="16" class="face"/>
+        <g id="eyes"><ellipse cx="46" cy="56" rx="7" ry="8" class="eye"/><ellipse cx="74" cy="56" rx="7" ry="8" class="eye"/></g>
+        <path id="mouth" d="M48 70 Q60 78 72 70" class="mouth"/>
+        <circle cx="30" cy="68" r="4" class="cheek"/><circle cx="90" cy="68" r="4" class="cheek"/>
+        <rect x="40" y="98" width="40" height="14" rx="6" class="neck"/>
+      </svg>
+      <span class="brain" id="brainTag"></span>
+    </div>
+    <div class="say" id="hostSay">…</div>
+    <div class="thought" id="thought"></div>
+  </section>
+
+  <section class="play">
+    <div class="card" id="card">
+      <small id="cardLbl" data-i18n="word">설명할 단어</small>
+      <h2 id="cardWord">—</h2>
+      <div class="taboo" id="tabooBox"><span data-i18n="taboo">금지어</span><div id="taboos"></div></div>
+      <ol class="clues" id="clues" hidden></ol>
+    </div>
+    <form class="bar" id="bar">
+      <button type="button" class="ghost mic" id="micBtn" aria-label="voice">🎙️</button>
+      <input id="inp" autocomplete="off" data-i18n-ph="descPh">
+      <button class="primary" data-i18n="send">말하기</button>
+      <button type="button" class="ghost" id="passBtn" data-i18n="pass">⏭️ 패스</button>
+    </form>
+    <div class="feed" id="feed"></div>
+  </section>
+</main>
+
+<section id="startScr" class="overlay">
+  <div class="panel">
+    <div class="kick" data-i18n="kick"></div>
+    <h1 data-i18n="heroTitle"></h1>
+    <p class="muted" data-i18n="heroSub"></p>
+    <div class="seg" id="modeSeg"><button data-mode="describe" class="on" data-i18n="modeDescribe"></button><button data-mode="guess" data-i18n="modeGuess"></button></div>
+    <div class="opts">
+      <div class="seg sm" id="teamSeg"><button data-t="1" class="on" data-i18n="team1"></button><button data-t="2" data-i18n="team2"></button></div>
+      <label class="lv"><span data-i18n="roundTime">라운드</span><select id="timeSel"><option value="45">45</option><option value="60" selected>60</option><option value="90">90</option></select><span data-i18n="sec">초</span></label>
+    </div>
+    <div class="gen card2">
+      <div class="head"><b data-i18n="themeLbl">카드 주제</b><span id="deckTag" class="tag"></span></div>
+      <div class="genrow"><input id="themeIn" data-i18n-ph="themePh"><button id="genBtn" class="ghost" data-i18n="genDeck"></button></div>
+    </div>
+    <div class="row"><button id="startBtn" class="primary big" data-i18n="start">🎤 게임 시작</button></div>
+    <ul class="howto"><li data-i18n="how1"></li><li data-i18n="how2"></li><li data-i18n="how3"></li><li data-i18n="how4"></li></ul>
+  </div>
+</section>
+
+<section id="roundScr" class="overlay" hidden>
+  <div class="panel small">
+    <div class="kick" id="rsKick"></div>
+    <h1 id="rsTitle"></h1>
+    <div class="kpis" id="rsKpis"></div>
+    <div class="row"><button id="nextBtn" class="primary big" data-i18n="nextRound">▶ 다음 라운드</button></div>
+  </div>
+</section>
+
+<section id="endScr" class="overlay" hidden>
+  <div class="panel">
+    <div class="kick" data-i18n="over">게임 끝!</div>
+    <h1 id="endTitle"></h1>
+    <div class="kpis" id="endKpis"></div>
+    <div class="card2 report">
+      <div class="head"><h3 data-i18n="mcTitle">AI MC의 쇼 총평</h3><button id="mcBtn" class="primary sm" data-i18n="mcBtn">총평 받기</button></div>
+      <div id="mc" class="muted" data-i18n="mcEmpty"></div>
+    </div>
+    <div class="row"><button id="againBtn" class="primary big" data-i18n="again">🔁 다시 하기</button></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i18n="foot"></span>
+  <a href="https://github.com/djai32521/Guessing_Game" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span>
+      <select id="modelSel">
+        <option value="gemini-4-neon" data-i18n="mNeon"></option>
+        <option value="gemini-4-carbon" data-i18n="mCarbon"></option>
+        <option value="gemini-helium" data-i18n="mHelium"></option>
+        <option value="custom" data-i18n="mCustom"></option>
+      </select>
+    </label>
+    <input id="modelIn" data-i18n-ph="customPh" hidden>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<div id="pop" class="pop"></div>
+<script src="i18n.js"></script>
+<script src="deck.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
